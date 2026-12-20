@@ -18,41 +18,65 @@ MIN_PER_CATEGORY = 3  # with fewer photos than this, per-category accuracy is ju
 
 
 def load_labels(path: Path) -> list[dict[str, str]]:
-    """Read the labels file into one dict per row, keyed by column name."""
-    # TODO(you): csv.DictReader does most of the work. Open the file with
-    # newline="" (the csv module docs explain why).
-    raise NotImplementedError
+    """Read the labels file into one dict per row, keyed by column name.
+
+    newline="" is what the csv module asks for; utf-8-sig also handles the
+    invisible marker (BOM) Excel adds when it saves a CSV.
+    """
+    labels = []
+    with open(path, newline="", encoding="utf-8-sig") as csvfile:
+        reader = csv.DictReader(csvfile)
+        for row in reader:
+            labels.append(row)
+    return labels
 
 
 def check_row(row: dict[str, str]) -> list[str]:
     """Return every problem with one row. An empty list means the row is fine."""
-    # TODO(you):
-    #  - the photo named in "filename" exists in PHOTOS
-    #  - every other column's value passes taxonomy.is_valid()
-    #  - messages should say which photo and what's wrong, e.g.
-    #    "IMG_4876.jpeg: 'jeens' is not a valid category"
-    #  If you have multi-value columns (e.g. season), pick a separator such as
-    #  "fall;winter" and split on it before checking each value.
-    raise NotImplementedError
+    row_issues = []
+    full = PHOTOS / row["filename"]
+    if not full.exists():
+        row_issues.append(f"{row['filename']}: photo not found.")
+
+    for column, value in row.items():
+        if column == "filename":
+            continue
+        if not taxonomy.is_valid(column, value):
+            row_issues.append(f"{row['filename']}: {value!r} is not a valid {column}.")
+    return row_issues
 
 
 def count_by(rows: list[dict[str, str]], field: str) -> Counter[str]:
     """How many rows have each value of `field`, e.g. Counter({"jeans": 4, "hoodie": 2})."""
-    # TODO(you): look up collections.Counter.
-    raise NotImplementedError
+    return Counter(row[field] for row in rows)
 
 
 def main() -> None:
-    # TODO(you):
-    #  1. Load the rows.
-    #  2. Check every row and print each problem. Also catch the same filename
-    #     appearing twice.
-    #  3. Print how many photos each category has; flag any under MIN_PER_CATEGORY.
-    #  4. Flag categories in the taxonomy that have no photos at all.
-    #  5. If anything was wrong, end with sys.exit(1).
-    #     Question for you: why would a script want to exit with an error code
-    #     instead of just printing the problems?
-    raise NotImplementedError
+    """Check the whole labels file, print every problem, and exit 1 if there were any."""
+    labels = load_labels(LABELS)
+    issues = []
+    for row in labels:
+        issues.extend(check_row(row))
+
+    filename_counts = count_by(labels, "filename")
+    for filename, count in filename_counts.items():
+        if count > 1:
+            issues.append(f"{filename}: listed {count} times.")
+
+    photos_per_category = count_by(labels, "category")
+    for category, count in photos_per_category.most_common():
+        print(f"{category}: {count}")
+        if count < MIN_PER_CATEGORY:
+            issues.append(f"{category}: only {count} photos. (Needs at least {MIN_PER_CATEGORY})")
+
+    empty_categories = taxonomy.all_categories().difference(photos_per_category)
+    for category in sorted(empty_categories):
+        issues.append(f"{category}: has no photos.")
+
+    for issue in issues:
+        print(issue)
+    if issues:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

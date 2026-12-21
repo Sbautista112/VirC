@@ -8,7 +8,7 @@ Early. Building the image pipeline first.
 
 | Part | Status |
 |---|---|
-| Image pipeline | Background removal: U²-Net chosen (spike 001). Next: taxonomy and labeled test set |
+| Image pipeline | Background removal: U²-Net chosen (spike 001). Taxonomy decided (decision 002) and test-set checker built. Next: label the test set |
 | Database | Not started |
 | UI | Not started |
 

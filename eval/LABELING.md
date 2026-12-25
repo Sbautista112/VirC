@@ -19,8 +19,21 @@ _Write these as you go, especially every time you hesitate over a photo._
 
 | Item | Could be | Decided | Why |
 |---|---|---|---|
+| Overshirt / shirt jacket (IMG_4883) | button-up shirt / jacket | `jacket` | Heavy fabric, worn over other clothes. Go by how it's worn, not how it closes. |
+| Sweat shorts (IMG_4878) | shorts / sweatpants | `shorts` | Length wins over fabric. |
 | _e.g. zip hoodie_ | _top / outerwear_ | | |
 
 ## Coverage
 
 Only categories I own are in the test set (decision 002). Each one I label needs at least 3 photos, ideally 5; a big total doesn't help if it's all t-shirts. Categories with no photos are listed by `virc.labels` but aren't errors. The score says nothing about them, so when I add a new kind of item, I photograph and label 3 of it.
+
+### Waiting for more photos
+
+Already labeled, but held out of `labels.csv` until each category has 3 photos. Add these rows back once it does:
+
+```
+IMG_4878.jpeg,shorts
+IMG_4879.jpeg,jeans
+IMG_4880.jpeg,sweatpants
+IMG_4885.jpeg,button-up shirt
+```

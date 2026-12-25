@@ -55,6 +55,8 @@ def main() -> None:
     """Check the whole labels file, print every problem, and exit 1 if there were any."""
     labels = load_labels(LABELS)
     issues = []
+    if not labels:
+        issues.append(f"{LABELS.name} has no rows yet.")
     for row in labels:
         issues.extend(check_row(row))
 
@@ -69,10 +71,15 @@ def main() -> None:
         if count < MIN_PER_CATEGORY:
             issues.append(f"{category}: only {count} photos. (Needs at least {MIN_PER_CATEGORY})")
 
+    # Only categories I own are in the test set (decision 002), so an empty
+    # category is information, not a problem.
     empty_categories = taxonomy.all_categories().difference(photos_per_category)
+    print(f"\nNot in the test set ({len(empty_categories)}):")
     for category in sorted(empty_categories):
-        issues.append(f"{category}: has no photos.")
+        print(f"  {category}")
 
+    if issues:
+        print("\nProblems:")
     for issue in issues:
         print(issue)
     if issues:

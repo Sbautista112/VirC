@@ -59,40 +59,58 @@ def prepare_images(filenames: list[str], session) -> dict[str, dict[str, Image.I
 
 def load_classifier(model_name: str) -> tuple[Pipeline, float]:
     """Load one zero-shot model onto the GPU. Returns the pipeline and the load time in seconds."""
-    # TODO(you): pipeline(task=..., model=..., device=...). The task name and the
-    # device argument are in the docs linked in the README.
 
-    raise NotImplementedError
+    start_load_s = time.perf_counter()
+    my_pipeline = pipeline(task="zero-shot-image-classification", model= model_name, device=0)
+    end_load_s = time.perf_counter()
+    load_s = end_load_s - start_load_s
+    print(load_s)
+    return my_pipeline, load_s
 
 
 def classify(classifier: Pipeline, img: Image.Image, labels: list[str]) -> tuple[str, float]:
     """The label the model picks for img, and its score (0 to 1)."""
-    # TODO(you): call the classifier with candidate_labels and hypothesis_template.
-    # Print one raw result the first time to see its shape before picking it apart.
-    raise NotImplementedError
+    results = classifier(img, candidate_labels=labels, hypothesis_template=PROMPT)
+    best_from_the_rest = results[0]
+    return best_from_the_rest['label'], best_from_the_rest['score']
 
 
 def predict_all(
     classifier: Pipeline, images: dict[str, Image.Image], labels: list[str]
 ) -> tuple[dict[str, str], list[float]]:
     """Classify every image. Returns {filename: predicted label} and the seconds each one took."""
-    # TODO(you): same timing pattern as run_model() in spike 001, warm-up call included.
-    raise NotImplementedError
+
+    predictions = {}
+    times = []
+    classify(classifier, list(images.values())[0], labels)
+    for filename, img in images.items():
+        start_load_s = time.perf_counter()
+        result = classify(classifier=classifier, img=img, labels=labels)
+        predictions[filename] = result[0]
+        end_load_s = time.perf_counter()
+        load_s = end_load_s - start_load_s
+        times.append(load_s)
+    return predictions, times
 
 
 def confusion(rows: list[dict[str, str]], predictions: dict[str, str]) -> Counter[tuple[str, str]]:
     """Count (true label, predicted label) pairs, e.g. Counter({("jacket", "coat"): 2, ...})."""
     # TODO(you): pairs where both are the same are the correct ones. Accuracy falls
     # out of this: correct pairs / all pairs.
-    raise NotImplementedError
+    return Counter((row["category"], predictions[row["filename"]]) for row in rows)
 
 
 def print_confusion(counts: Counter[tuple[str, str]]) -> None:
     """Print the confusion matrix: one row per true label, one column per predicted label."""
-    # TODO(you): collect the true labels and the predicted labels (they can
-    # differ: a jacket predicted as "coat"), then print a grid of counts.
-    # f-string alignment like f"{name:<12}" keeps the columns straight.
-    raise NotImplementedError
+    # Two lists, because the model can guess a label that isn't in the test set.
+    true_labels = sorted({true for true, _ in counts})
+    predicted_labels = sorted({predicted for _, predicted in counts})
+    width = max(len(label) for label in true_labels + predicted_labels) + 2
+
+    print(" " * width + "".join(f"{label:>{width}}" for label in predicted_labels))
+    for true in true_labels:
+        cells = "".join(f"{counts[(true, predicted)]:>{width}}" for predicted in predicted_labels)
+        print(f"{true:<{width}}{cells}")
 
 
 def main() -> None:
@@ -107,7 +125,15 @@ def main() -> None:
     #  3. For each model in MODELS, and each input in INPUTS: predict, then
     #     print accuracy, mean seconds per photo and the confusion matrix.
     #  4. End with a small summary table, like spike 001's.
-    raise NotImplementedError
+
+    rows = load_labels(LABELS)
+    filenames = [row["filename"] for row in rows]
+    session = new_session("u2net")
+    prepare_images(filenames=filenames, session=session)
+
+    for model in MODELS:
+        load_classifier(model_name=model)
+        predict_all(classifier=c)
 
 
 if __name__ == "__main__":

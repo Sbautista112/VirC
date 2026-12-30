@@ -39,27 +39,29 @@ def load_photo(path: Path) -> Image.Image:
 
 def cut_out(img: Image.Image, session) -> Image.Image:
     """Remove the background with U²-Net and flatten the result onto white (RGB)."""
-    # TODO(you):
-    #  - remove() gives back an RGBA image: transparent where the background was.
-    #  - The classifier wants RGB. Watch out: .convert("RGB") just drops the alpha
-    #    channel, and whatever color the transparent pixels hold shows through.
-    #    Paste onto a white RGB image instead, using the cutout's alpha as the mask.
-    #    fit_cell() in spike 001 does the same trick.
-    
-    raise NotImplementedError
+    cutout = remove(img, session=session)
+    background = Image.new("RGB", img.size, "white")
+    background.paste(cutout, box=(0,0), mask=cutout)
+    return background
 
 
 def prepare_images(filenames: list[str], session) -> dict[str, dict[str, Image.Image]]:
     """Load each photo once and build both inputs, e.g. images["cutout"]["IMG_4876.jpeg"]."""
-    # TODO(you): one dict per entry in INPUTS, keyed by filename. Building them
-    # all up front keeps the slow cutout step out of the classifier timings.
-    raise NotImplementedError
+    images = {"raw": {}, "cutout": {}}
+    for filename in filenames:
+        full = PHOTOS / filename
+        photo = load_photo(full)
+        cutout = cut_out(photo, session=session)
+        images["raw"][filename] = photo
+        images["cutout"][filename] = cutout
+    return images
 
 
 def load_classifier(model_name: str) -> tuple[Pipeline, float]:
     """Load one zero-shot model onto the GPU. Returns the pipeline and the load time in seconds."""
     # TODO(you): pipeline(task=..., model=..., device=...). The task name and the
     # device argument are in the docs linked in the README.
+
     raise NotImplementedError
 
 
